@@ -1,0 +1,78 @@
+.exam-calendar-layout {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.exam-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.exam-calendar-week {
+  text-align: center;
+  padding-bottom: 5px;
+  color: var(--muted);
+  font-size: 0.73rem;
+  font-weight: 650;
+}
+.exam-calendar-title {
+  text-transform: capitalize;
+}
+.exam-calendar-grid button {
+  min-width: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--bg);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.exam-calendar-grid button small {
+  font-size: 0.65rem;
+  line-height: 1;
+}
+.exam-calendar-grid button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.exam-calendar-grid button[aria-current='date'] > span {
+  font-weight: 800;
+  text-decoration: underline;
+}
+.exam-calendar-grid .exam-outside-month {
+  color: var(--muted);
+}
+.exam-calendar-agenda h2 {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  text-transform: capitalize;
+}
+.exam-calendar-agenda svg {
+  flex: 0 0 auto;
+}
+.exam-calendar-agenda > button {
+  justify-self: start;
+}
+@media (max-width: 900px) {
+  .exam-calendar-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 550px) {
+  .exam-calendar-grid {
+    gap: 2px;
+  }
+  .exam-calendar-grid button {
+    min-height: 45px;
+  }
+}

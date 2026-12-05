@@ -1,0 +1,140 @@
+.kg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 11px 0;
+}
+.kg-toolbar {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.kg-toolbar label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 0.79rem;
+  font-weight: 650;
+}
+.kg-canvas {
+  height: min(57vh, 590px);
+  min-height: 340px;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+.kg-canvas .react-flow__node {
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 185px;
+  box-shadow: var(--shadow);
+}
+.kg-canvas .kg-root,
+.kg-canvas .kg-object,
+.kg-canvas .kg-record.chosen {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.kg-record strong,
+.kg-record small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.kg-record small {
+  color: var(--muted);
+  margin-top: 5px;
+}
+.kg-canvas .react-flow__controls-button {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--border);
+}
+.kg-selection {
+  margin-top: 12px;
+  padding: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.kg-selection .kg-controls {
+  margin: 0;
+}
+.kg-hint {
+  margin: 10px 0;
+  font-size: 0.84rem;
+}
+.kg-hint li {
+  padding: 4px;
+}
+.kg-hint li > * + * {
+  margin-left: 12px;
+}
+.kg-timeline {
+  margin-top: 13px;
+}
+.kg-zoom {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.84rem;
+  padding: 11px;
+}
+.kg-zoom input {
+  max-width: 40%;
+}
+.timeline-scroll {
+  overflow-x: auto;
+  padding: 10px 14px;
+}
+.timeline-lines {
+  min-width: 440px;
+}
+.timeline-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.timeline-row {
+  min-height: 53px;
+  position: relative;
+  border-bottom: 1px solid var(--border);
+}
+.timeline-row a {
+  position: absolute;
+  top: 10px;
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  max-width: 37%;
+  font-size: 0.79rem;
+  overflow-wrap: anywhere;
+}
+.timeline-row a:hover {
+  color: var(--accent);
+}
+.timeline-row a small {
+  color: var(--muted);
+}
+.timeline-segment {
+  position: absolute;
+  top: 3px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 10px;
+}
+@media (max-width: 500px) {
+  .kg-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
