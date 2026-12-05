@@ -29,6 +29,7 @@ async function relate(page: Page, title: string) {
 async function createQuote(page: Page, title = quoteTitle) {
   await openForm(page, 'quote', title)
   await page.getByLabel('Texte de la citation').fill(excerpt)
+  await page.getByText('Détails et vérification', { exact: true }).click()
   await page.getByLabel('Texte source à comparer').fill(source)
   await page.getByRole('button', { name: 'Chercher la citation dans la source' }).click()
   await expect(page.getByText('Vérifiée', { exact: true })).toBeVisible()
@@ -103,6 +104,7 @@ test('remplit la bibliothèque sans contenu initial, relie ses fiches et retrouv
   await page.getByLabel('Texte de la citation').fill(excerpt)
   await relate(page, 'Personnage témoin')
   const recordId = readingPath.split('/').pop()!
+  await page.getByText('Détails et vérification', { exact: true }).click()
   await page.getByLabel('Document de référence').selectOption(recordId)
   await page.getByRole('button', { name: 'Chercher la citation dans la source' }).click()
   await expect(page.getByText('Vérifiée', { exact: true })).toBeVisible()

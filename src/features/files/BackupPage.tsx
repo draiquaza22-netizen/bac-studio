@@ -3,7 +3,7 @@ import { ArrowDownToLine, FileArchive, FileText, ShieldCheck, Upload } from 'luc
 import { useStudio } from '../../app/StudioContext'
 import { repository, type Backup } from '../../data/repository'
 import { OBJECTS, fieldText } from '../../model'
-import { quoteParent } from '../library/quoteSheet'
+import { quoteParent, quoteSpeaker } from '../library/quoteSheet'
 import { getSavedSessions } from '../review/reviewData'
 import { downloadFile, exportCsv, makeBackup, MAX_BACKUP_BYTES, readBackup } from './backup'
 import { deserializeBackup, libraryMarkdown, serializeBackup } from './backupData'
@@ -91,9 +91,10 @@ export function BackupPage() {
                 (fieldText(record, 'work') || (parent && fieldText(parent, 'work')) || ''),
               [...linked, ...inherited].find((item) => item?.kind === 'author')?.title ??
                 (fieldText(record, 'author') || (parent && fieldText(parent, 'author')) || ''),
-              linked.find((item) => item?.kind === 'character')?.title ?? fieldText(record, 'speaker'),
+              quoteSpeaker(record, byId),
               OBJECTS.find((object) => object.id === (parent?.objectId ?? record.objectId))?.title ?? '',
               fieldText(record, 'location'),
+              fieldText(record, 'context'),
               fieldText(record, 'source'),
               fieldText(record, 'verification'),
             ]
@@ -108,6 +109,7 @@ export function BackupPage() {
               'Personnage',
               'Objet d’étude',
               'Emplacement',
+              'Contexte',
               'Source',
               'Vérification',
             ],

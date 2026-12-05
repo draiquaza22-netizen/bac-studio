@@ -34,7 +34,13 @@ import {
 } from './libraryTypes'
 import { QuoteEditor, quoteFields, quoteStatus } from './QuoteEditor'
 import { DraftQuoteEntries, QuoteSheetEntries } from './QuoteSheetEntries'
-import { quoteEntries, quoteEntryInput, quoteParentId, type QuoteDraft } from './quoteSheet'
+import {
+  quoteContentKeys,
+  quoteEntries,
+  quoteEntryInput,
+  quoteParentId,
+  type QuoteDraft,
+} from './quoteSheet'
 import { ReadingEditor } from './ReadingEditor'
 import { ReadingReader } from './ReadingReader'
 import { stringField } from './readingModel'
@@ -288,6 +294,10 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
       (!fieldText(item, 'appliesTo') || fieldText(item, 'appliesTo') === kind),
   )
   const { allowed, custom } = descriptors(kind, current.fields, template, !editing)
+  const previewFields = allowed.filter((field) => !isQuoteSheet || !quoteContentKeys.has(field.key))
+  const showRecordDetails =
+    !isQuoteSheet ||
+    [...previewFields, ...custom].some((field) => stringField(current.fields, field.key))
   const category = OBJECTS.find((item) => item.id === current.objectId)
 
   const { save, saveMany } = studio
@@ -589,7 +599,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
             <h1>{editing ? (saved ? 'Modifier la fiche' : 'Nouvelle fiche') : record?.title}</h1>
             {editing ? (
               <p className="lib-muted">{KINDS[kind]}</p>
-            ) : kind === 'quote' && record ? (
+            ) : kind === 'quote' && !isQuoteSheet && record ? (
               <span className="lib-chip">{quoteStatus(record, studio.records)}</span>
             ) : null}
           </div>
@@ -824,18 +834,22 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
       ) : (
         record && (
           <div className="lib-record-content">
+            {isQuoteSheet && <QuoteSheetEntries parent={record} />}
             {kind === 'reading' ? (
               <ReadingReader record={record} initialMode={mode} />
-            ) : (
+            ) : showRecordDetails ? (
               <section className="lib-editor-section">
                 <h2>
-                  {kind === 'quote'
-                    ? 'Citation'
-                    : kind === 'template'
-                      ? 'Modèle de fiche'
-                      : 'Contenu de la fiche'}
+                  {isQuoteSheet
+                    ? 'Notes complémentaires'
+                    : kind === 'quote'
+                      ? 'Citation'
+                      : kind === 'template'
+                        ? 'Modèle de fiche'
+                        : 'Contenu de la fiche'}
                 </h2>
                 {record.body &&
+                  !isQuoteSheet &&
                   (kind === 'quote' ? (
                     <blockquote className="lib-quote-main">{record.body}</blockquote>
                   ) : kind === 'document' ? (
@@ -846,12 +860,12 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
                     </Suspense>
                   ))}
                 {!record.body &&
-                  !allowed.some((field) => stringField(record.fields, field.key)) &&
+                  !previewFields.some((field) => stringField(record.fields, field.key)) &&
                   kind !== 'template' && (
                     <p className="lib-muted">Complète cette fiche pour y retrouver tes connaissances.</p>
                   )}
                 <div className="lib-preview-fields">
-                  {allowed
+                  {previewFields
                     .filter(
                       (field) =>
                         stringField(record.fields, field.key) &&
@@ -907,8 +921,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
                     ))}
                 </div>
               </section>
-            )}
-            {isQuoteSheet && <QuoteSheetEntries parent={record} />}
+            ) : null}
             {kind !== 'template' && (
               <RelationList
                 records={

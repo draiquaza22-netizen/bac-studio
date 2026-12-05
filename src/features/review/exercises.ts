@@ -1,6 +1,6 @@
 import { fieldText, normalized, type StudioRecord } from '../../model'
 import type { Exercise, ExerciseKind } from './engine'
-import { quoteEntryTitle, quoteParent } from '../library/quoteSheet'
+import { quoteEntryTitle, quoteParent, quoteSpeaker } from '../library/quoteSheet'
 
 export const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
@@ -246,8 +246,7 @@ export function deriveExercises(records: StudioRecord[]): Exercise[] {
 
     if (source.kind === 'quote' && source.body.trim()) {
       const quote = source.body.trim()
-      const speaker =
-        relations.find((record) => record.kind === 'character')?.title || fieldText(source, 'speaker')
+      const speaker = quoteSpeaker(source, byId)
       const location = fieldText(source, 'location')
       const context = fieldText(source, 'context')
       const interpretation = fieldText(source, 'interpretation')

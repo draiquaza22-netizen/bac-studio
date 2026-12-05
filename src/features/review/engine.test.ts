@@ -152,6 +152,30 @@ describe('génération déterministe', () => {
     expect(generated.find((item) => item.id === 'quote:location')?.answers).toEqual(['Chapitre II'])
   })
 
+  it('utilise le locuteur et le contexte propres à chaque citation du carnet', () => {
+    const sheet = record('quote', {
+      id: 'sheet',
+      title: 'Carnet de citations',
+      body: 'Première phrase de test.',
+      links: ['old-speaker'],
+      fields: { speaker: 'Camille' },
+    })
+    const entry = record('quote', {
+      id: 'entry',
+      title: 'Deuxième phrase de test.',
+      body: 'Deuxième phrase de test.',
+      links: ['sheet'],
+      fields: { quoteSheetId: 'sheet', speaker: 'Perdican', context: 'Contexte de la deuxième phrase.' },
+    })
+    const oldSpeaker = record('character', { id: 'old-speaker', title: 'Ancien locuteur' })
+    const exercises = deriveExercises([sheet, entry, oldSpeaker])
+    expect(exercises.find(({ id }) => id === 'sheet:speaker')?.answers).toEqual(['Camille'])
+    expect(exercises.find(({ id }) => id === 'entry:speaker')?.answers).toEqual(['Perdican'])
+    expect(exercises.find(({ id }) => id === 'entry:context')?.answers).toEqual([
+      'Contexte de la deuxième phrase.',
+    ])
+  })
+
   it('retire et signale les exercices modifiés à partir de la fiche source', () => {
     const source = record('device', { id: 'device', fields: { definition: 'Première définition' } })
     const generated = deriveExercises([source])[0]!

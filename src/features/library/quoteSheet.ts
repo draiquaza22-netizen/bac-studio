@@ -1,14 +1,46 @@
 import { fieldText, type RecordInput, type StudioRecord } from '../../model'
 
-export interface QuoteDraft {
-  id: string
+export interface QuoteContent {
   body: string
+  speaker: string
   location: string
-  themes: string
+  context: string
+}
+
+export interface QuoteDraft extends QuoteContent {
+  id: string
 }
 
 export function newQuoteDraft(): QuoteDraft {
-  return { id: crypto.randomUUID(), body: '', location: '', themes: '' }
+  return { id: crypto.randomUUID(), body: '', speaker: '', location: '', context: '' }
+}
+
+export function quoteContent(body: string, fields: Record<string, unknown>): QuoteContent {
+  return {
+    body,
+    speaker: typeof fields.speaker === 'string' ? fields.speaker : '',
+    location: typeof fields.location === 'string' ? fields.location : '',
+    context: typeof fields.context === 'string' ? fields.context : '',
+  }
+}
+
+export function quoteContentFields(draft: QuoteContent) {
+  return {
+    speaker: draft.speaker.trim(),
+    location: draft.location.trim(),
+    context: draft.context.trim(),
+  }
+}
+
+export const quoteContentKeys = new Set(['speaker', 'location', 'context'])
+
+export function quoteSpeaker(record: StudioRecord, byId: ReadonlyMap<string, StudioRecord>) {
+  return (
+    fieldText(record, 'speaker').trim() ||
+    record.links.map((id) => byId.get(id)).find((item) => item?.kind === 'character' && !item.deletedAt)
+      ?.title ||
+    ''
+  )
 }
 
 export function quoteParentId(record: StudioRecord) {
@@ -49,8 +81,7 @@ export function quoteEntryInput(
     fields: {
       quoteSheetId: parent.id,
       quoteOrder: order,
-      location: entry.location.trim(),
-      themes: entry.themes.trim(),
+      ...quoteContentFields(entry),
     },
     links: [parent.id],
     objectId: parent.objectId,

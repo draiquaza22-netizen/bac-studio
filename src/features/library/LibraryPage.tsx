@@ -15,7 +15,7 @@ import { useStudio } from '../../app/StudioContext'
 import { fieldText, KINDS, normalized, OBJECTS, type StudioRecord } from '../../model'
 import { LibraryRecord } from './LibraryRecord'
 import { quoteStatus } from './QuoteEditor'
-import { quoteParent } from './quoteSheet'
+import { quoteParent, quoteSpeaker } from './quoteSheet'
 import {
   getLibraryKind,
   getObjectId,
@@ -91,6 +91,7 @@ export function LibraryPage() {
     key: 'author' | 'work' | 'speaker' | 'themes' | 'verification' | 'strength',
   ) => {
     if (key === 'verification') return [quoteStatus(record, records)]
+    if (key === 'speaker') return [quoteSpeaker(record, recordsById)].filter(Boolean)
     if (key === 'themes')
       return fieldText(record, key)
         .split(/[,\n]/)
@@ -109,7 +110,7 @@ export function LibraryPage() {
     const parent = key === 'author' || key === 'work' ? quoteParent(record, recordsById) : undefined
     const related = [...record.links, ...(parent?.links ?? [])]
       .map((id) => recordsById.get(id))
-      .filter((item) => item?.kind === (key === 'speaker' ? 'character' : key))
+      .filter((item) => item?.kind === key)
     return [
       ...new Set(
         [

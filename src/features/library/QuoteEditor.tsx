@@ -3,6 +3,8 @@ import { CircleCheck, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fieldText, normalized, type StudioRecord } from '../../model'
 import { verifyQuote, type SourceMatch } from './annotations'
+import { QuoteContentFields } from './QuoteContentFields'
+import { quoteContent, quoteContentKeys } from './quoteSheet'
 import { FieldInput } from './FieldInput'
 import type { LibraryField } from './librarySchema'
 import { stringField } from './readingModel'
@@ -88,19 +90,22 @@ export function QuoteEditor({ body, fields, records, id, children, onBody, onFie
 
   return (
     <>
-      <section className="lib-editor-section">
-        <h2>Citation exacte</h2>
-        <label className="lib-field">
-          <span>Texte de la citation</span>
-          <textarea
-            rows={4}
-            value={body}
-            onChange={(event) => {
-              onBody(event.target.value)
-              onFields({ verification: verificationLabels[0] })
+      <section className="lib-editor-section quote-sheet-section">
+        <h2>Citations</h2>
+        <fieldset className="quote-entry">
+          <legend>Citation 1</legend>
+          <QuoteContentFields
+            draft={quoteContent(body, fields)}
+            number={1}
+            onChange={(draft) => {
+              if (draft.body !== body) {
+                onBody(draft.body)
+                onFields({ verification: verificationLabels[0] })
+              }
+              onFields({ speaker: draft.speaker, location: draft.location, context: draft.context })
             }}
           />
-        </label>
+        </fieldset>
         {duplicates && duplicates.length > 0 && (
           <div className="lib-notice">
             <strong>Doublon possible</strong>
@@ -113,24 +118,25 @@ export function QuoteEditor({ body, fields, records, id, children, onBody, onFie
             </ul>
           </div>
         )}
+        {children}
       </section>
-      {children}
-      <section className="lib-editor-section">
-        <h2>Contexte et repères</h2>
+      <details className="lib-editor-section quote-details">
+        <summary>Détails et vérification</summary>
+        <h3>Autres repères</h3>
         <div className="lib-form-grid">
-          {quoteFields.map((field) => (
-            <FieldInput
-              key={field.key}
-              field={field}
-              value={stringField(fields, field.key)}
-              onChange={(value) => onFields({ [field.key]: value })}
-            />
-          ))}
+          {quoteFields
+            .filter((field) => !quoteContentKeys.has(field.key))
+            .map((field) => (
+              <FieldInput
+                key={field.key}
+                field={field}
+                value={stringField(fields, field.key)}
+                onChange={(value) => onFields({ [field.key]: value })}
+              />
+            ))}
         </div>
-      </section>
-      <section className="lib-editor-section">
         <div className="lib-section-heading">
-          <h2>Vérification dans la source</h2>
+          <h3>Vérification dans la source</h3>
           <span className={'lib-chip' + (status === verificationLabels[1] ? ' lib-chip-success' : '')}>
             {status}
           </span>
@@ -213,7 +219,7 @@ export function QuoteEditor({ body, fields, records, id, children, onBody, onFie
             )}
           </div>
         )}
-      </section>
+      </details>
     </>
   )
 }

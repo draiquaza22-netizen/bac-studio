@@ -1,10 +1,10 @@
 # Premiers pas avec Bac Studio
 
-## Ajouter plusieurs citations sur la même fiche
+## Garder les citations d’une œuvre sur une fiche
 
-Dans **Bibliothèque → Citations → Nouvelle fiche de citations**, indique le titre et sélectionne l’**Œuvre de la fiche** si elle est déjà dans la bibliothèque. Saisis la première citation et utilise **Ajouter une citation** autant de fois que besoin. Le bouton **Créer la fiche** ajoute toutes les entrées saisies.
+Dans **Bibliothèque → Citations → Nouvelle fiche de citations**, indique le titre et sélectionne l’**Œuvre de la fiche** si elle est déjà dans la bibliothèque. Chaque bloc contient le texte exact, le personnage qui parle, l’emplacement et le contexte. Utilise **Ajouter une citation** autant de fois que besoin, puis **Créer la fiche** pour tout enregistrer.
 
-Une fiche enregistrée se complète avec **Ajouter une citation**. Le bouton **Enregistrer et en ajouter une autre** permet de poursuivre sans quitter la fiche. Chaque citation peut ensuite être retrouvée depuis la recherche et ouverte pour modifier ses détails. Une ancienne fiche individuelle peut être complétée de la même façon.
+Dans la fiche ouverte, tu peux ajouter des citations ou modifier un bloc directement. **Enregistrer et en ajouter une autre** permet de poursuivre la saisie sans quitter la fiche. Les références et les outils de vérification restent accessibles sous **Détails et vérification**. Une ancienne fiche individuelle peut être complétée de la même façon.
 
 ## Créer ma bibliothèque
 
