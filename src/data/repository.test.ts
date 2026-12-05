@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { LOCAL_OWNER, repository } from './repository'
+import { db, LOCAL_OWNER, repository } from './repository'
 
 const account = '10000000-0000-4000-8000-000000000003'
 const local = repository(LOCAL_OWNER)
@@ -32,6 +32,74 @@ describe('persistance locale', () => {
     expect((await local.list())[0].deletedAt).toBeDefined()
     await local.restore(work.id)
     expect((await local.list())[0].deletedAt).toBeUndefined()
+  })
+
+  it('enregistre dans le même lot les citations liées et conserve la version du compte', async () => {
+    const work = await cloud.save({ kind: 'work', title: 'Œuvre de test' })
+    await db.rows.update([account, work.id], { base: work, version: 3, pending: 0 })
+    const sheetId = crypto.randomUUID()
+    const [entry, sheet, editedWork] = await cloud.saveMany([
+      {
+        kind: 'quote',
+        title: 'Entrée de test',
+        fields: { quoteSheetId: sheetId },
+        links: [sheetId, work.id],
+      },
+      { id: sheetId, kind: 'quote', title: 'Fiche de citations', links: [work.id] },
+      { ...work, title: 'Œuvre corrigée' },
+    ])
+    expect(entry.links).toEqual([sheet.id, work.id])
+    expect(editedWork.createdAt).toBe(work.createdAt)
+    expect(await cloud.history(work.id)).toEqual([work])
+    expect(await db.rows.get([account, work.id])).toMatchObject({
+      version: 3,
+      pending: 1,
+      base: work,
+      record: editedWork,
+    })
+    expect(await db.rows.get([account, entry.id])).toMatchObject({ version: 0, pending: 1 })
+    expect(await cloud.list()).toHaveLength(3)
+    expect(await local.list()).toEqual([])
+  })
+
+  it('annule toutes les modifications du lot si un lien vise un autre compte', async () => {
+    const foreignWork = await local.save({ kind: 'work', title: 'Autre espace' })
+    const work = await cloud.save({ kind: 'work', title: 'À conserver' })
+    await expect(
+      cloud.saveMany([
+        { ...work, title: 'Titre modifié' },
+        { kind: 'quote', title: 'Citation à refuser', links: [foreignWork.id] },
+      ]),
+    ).rejects.toThrow('Un lien désigne une fiche absente')
+    expect(await cloud.list()).toEqual([work])
+    expect(await cloud.history(work.id)).toEqual([])
+  })
+
+  it('enregistre plus de 250 entrées dans une fiche sans ajouter de liens sortants à la fiche', async () => {
+    const sheetId = crypto.randomUUID()
+    const results = await local.saveMany([
+      { id: sheetId, kind: 'quote', title: 'Fiche de citations' },
+      ...Array.from({ length: 260 }, (_, index) => ({
+        kind: 'quote' as const,
+        title: `Citation ${index + 1}`,
+        links: [sheetId],
+      })),
+    ])
+    expect(results[0].links).toEqual([])
+    expect((await local.list()).filter(({ links }) => links.includes(sheetId))).toHaveLength(260)
+  })
+
+  it('fusionne les champs enregistrés en parallèle depuis deux écrans', async () => {
+    const settings = await cloud.save({
+      kind: 'settings',
+      title: 'Paramètres',
+      fields: { theme: 'system', name: 'Paul' },
+    })
+    await Promise.all([
+      cloud.save({ ...settings, fields: { theme: 'dark' } }, { mergeFields: true }),
+      cloud.save({ ...settings, fields: { name: 'Paul D' } }, { mergeFields: true }),
+    ])
+    expect((await cloud.list())[0].fields).toEqual({ theme: 'dark', name: 'Paul D' })
   })
 
   it('fusionne ou remplace une sauvegarde et conserve les fichiers par compte', async () => {

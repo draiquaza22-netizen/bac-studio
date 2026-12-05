@@ -15,6 +15,7 @@ import { useStudio } from '../../app/StudioContext'
 import { fieldText, KINDS, normalized, OBJECTS, type StudioRecord } from '../../model'
 import { LibraryRecord } from './LibraryRecord'
 import { quoteStatus } from './QuoteEditor'
+import { quoteParent } from './quoteSheet'
 import {
   getLibraryKind,
   getObjectId,
@@ -76,6 +77,15 @@ export function LibraryPage() {
     setParams(next)
   }
   const recordsById = new Map(active.map((record) => [record.id, record]))
+  const grouped = new Map<string, StudioRecord[]>()
+  const sheets = active.filter((record) => {
+    const parent = quoteParent(record, recordsById)
+    if (!parent) return true
+    const entries = grouped.get(parent.id)
+    if (entries) entries.push(record)
+    else grouped.set(parent.id, [record])
+    return false
+  })
   const quoteValues = (
     record: StudioRecord,
     key: 'author' | 'work' | 'speaker' | 'themes' | 'verification' | 'strength',
@@ -96,30 +106,42 @@ export function LibraryPage() {
         ? ['Évaluée']
         : ['Non évaluée']
     }
-    const related = record.links
+    const parent = key === 'author' || key === 'work' ? quoteParent(record, recordsById) : undefined
+    const related = [...record.links, ...(parent?.links ?? [])]
       .map((id) => recordsById.get(id))
       .filter((item) => item?.kind === (key === 'speaker' ? 'character' : key))
     return [
-      ...new Set([fieldText(record, key), ...related.map((item) => item?.title ?? '')].filter(Boolean)),
+      ...new Set(
+        [
+          fieldText(record, key),
+          parent ? fieldText(parent, key) : '',
+          ...related.map((item) => item?.title ?? ''),
+        ].filter(Boolean),
+      ),
     ]
   }
-  const filtered = active
+  const filtered = sheets
     .filter((record) => (!object || record.objectId === object) && (!kind || record.kind === kind))
-    .filter((record) => !term || normalized(searchContent(record)).includes(term))
-    .filter(
-      (record) =>
-        kind !== 'quote' ||
-        (Object.entries(quoteFilter) as [keyof typeof quoteFilter, string][]).every(
-          ([key, value]) => !value || quoteValues(record, key).includes(value),
-        ),
-    )
+    .filter((record) => {
+      const entries = [record, ...(grouped.get(record.id) ?? [])]
+      const titleMatches = term && normalized(record.title).includes(term)
+      return entries.some(
+        (entry) =>
+          (!term || titleMatches || normalized(searchContent(entry)).includes(term)) &&
+          (kind !== 'quote' ||
+            (Object.entries(quoteFilter) as [keyof typeof quoteFilter, string][]).every(
+              ([key, value]) => !value || quoteValues(entry, key).includes(value),
+            )),
+      )
+    })
     .sort((left, right) =>
       order === 'title'
         ? left.title.localeCompare(right.title, 'fr')
         : right.updatedAt.localeCompare(left.updatedAt),
     )
   const quoteRecords = active.filter(
-    (item) => item.kind === 'quote' && (!object || item.objectId === object),
+    (item) =>
+      item.kind === 'quote' && (!object || (quoteParent(item, recordsById) ?? item).objectId === object),
   )
   const selectedObject = OBJECTS.find((item) => item.id === object)
   const emptyLabel =
@@ -150,7 +172,7 @@ export function LibraryPage() {
               : kind === 'reading'
                 ? 'Nouvelle lecture'
                 : kind === 'quote'
-                  ? 'Nouvelle citation'
+                  ? 'Nouvelle fiche de citations'
                   : 'Ajouter une fiche'}
           </Link>
         </div>
@@ -301,6 +323,8 @@ export function LibraryPage() {
               if (!itemKind) return null
               const Icon = libraryTypes[itemKind].icon
               const category = OBJECTS.find((item) => item.id === record.objectId)
+              const entries = grouped.get(record.id) ?? []
+              const quoteCount = entries.length + Number(Boolean(record.body.trim()))
               return (
                 <li key={record.id}>
                   <Link to={'/bibliotheque/' + record.id}>
@@ -316,7 +340,11 @@ export function LibraryPage() {
                       {record.kind === 'quote' && record.body && <p>{record.body}</p>}
                     </div>
                     {record.kind === 'quote' && (
-                      <span className="lib-chip">{quoteStatus(record, records)}</span>
+                      <span className="lib-chip">
+                        {entries.length > 0
+                          ? plural(quoteCount, 'citation')
+                          : quoteStatus(record, records)}
+                      </span>
                     )}
                     <ArrowRight className="lib-record-arrow" size={17} />
                   </Link>

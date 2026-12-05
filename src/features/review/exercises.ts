@@ -1,5 +1,6 @@
 import { fieldText, normalized, type StudioRecord } from '../../model'
 import type { Exercise, ExerciseKind } from './engine'
+import { quoteEntryTitle, quoteParent } from '../library/quoteSheet'
 
 export const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
@@ -217,8 +218,11 @@ export function deriveExercises(records: StudioRecord[]): Exercise[] {
   const exercises: Exercise[] = []
   for (const source of live) {
     const relations = source.links.map((id) => byId.get(id)).filter((record) => record !== undefined)
-    const work = relations.find((record) => record.kind === 'work')
-    const objectId = source.objectId || work?.objectId || ''
+    const parent = source.kind === 'quote' ? quoteParent(source, byId) : undefined
+    const work =
+      relations.find((record) => record.kind === 'work') ??
+      parent?.links.map((id) => byId.get(id)).find((record) => record?.kind === 'work')
+    const objectId = parent?.objectId || source.objectId || work?.objectId || ''
     const label = work ? ` dans « ${work.title} »` : ''
     const add = (slot: string, draft: ExerciseDraft) => {
       if (!draft.answers.length || !draft.answers.every((answer) => answer.trim())) return
@@ -248,7 +252,8 @@ export function deriveExercises(records: StudioRecord[]): Exercise[] {
       const context = fieldText(source, 'context')
       const interpretation = fieldText(source, 'interpretation')
       const sourceExcerpt = `« ${quote} »`
-      const genericTitle = source.title.trim() !== quote ? source.title.trim() : ''
+      const title = source.title.trim()
+      const genericTitle = title !== quote && title !== quoteEntryTitle(quote) ? title : ''
       if (genericTitle || context || speaker || location || work) {
         const cues = [genericTitle, speaker, location, context].filter(Boolean).join(' · ')
         add('exact', {

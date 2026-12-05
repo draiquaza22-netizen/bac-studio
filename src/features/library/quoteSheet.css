@@ -1,0 +1,52 @@
+.quote-sheet-section {
+  display: grid;
+  gap: 12px;
+}
+.quote-sheet-section .lib-section-heading {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+.quote-sheet-section > .button {
+  justify-self: start;
+}
+.quote-sheet-list {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  padding-inline-start: 24px;
+}
+.quote-entry {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+.quote-entry legend {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 720;
+  padding-inline: 5px;
+}
+.quote-entry-remove {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 8px;
+}
+.quote-entry blockquote {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.quote-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 5px;
+  margin-top: 6px;
+}

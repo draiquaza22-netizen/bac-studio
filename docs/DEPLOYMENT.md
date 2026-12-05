@@ -6,7 +6,7 @@ Le compte administrateur des fournisseurs héberge l’application. Les élèves
 
 ## 1. Créer le dépôt GitHub
 
-Ouvre GitHub, choisis **New repository**, saisis `bac-studio` et crée un dépôt **Private** vide. Dans un terminal ouvert à la racine du dossier Bac Studio, enregistre les fichiers et envoie-les dans ce nouveau dépôt. Remplace `COMPTE` par le nom du compte qui détient le dépôt.
+Ouvre GitHub, choisis **New repository**, saisis `bac-studio` et crée un dépôt **Private** vide. Sur Windows, ouvre Git Bash dans le dossier décompressé qui contient `package.json`. Si tu pars du ZIP, initialise d’abord Git avec `git init -b main`. Pour ton premier commit, configure une identité locale avec `git config --local user.name "TonPseudo"` et `git config --local user.email "TonAdresseGitHub"`. L’adresse privée en `@users.noreply.github.com` est disponible dans les réglages de messagerie de ton compte GitHub. Exécute ensuite les commandes suivantes en remplaçant `COMPTE` par le nom du compte qui détient le dépôt.
 
 ```sh
 git status
@@ -44,6 +44,8 @@ Dans Cloudflare, ouvre **Workers & Pages → Create application → Pages → Im
 | Variable `NODE_VERSION`                  | `24`                                          |
 | Variable `VITE_SUPABASE_URL`             | URL du projet Supabase                        |
 | Variable `VITE_SUPABASE_PUBLISHABLE_KEY` | Clé publiable du projet                       |
+
+Cloudflare Pages utilise automatiquement la page d’accueil pour les routes de l’application telles que `/connexion`. La configuration fournie conserve ce comportement. [Routage Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/)
 
 Lance **Save and Deploy** puis copie l’URL HTTPS affichée dans le détail du déploiement. Les variables publiques doivent être définies avant le build qui les utilisera. Si tu modifies une variable, relance le déploiement. Les aperçus de branches utilisent une configuration séparée. Réserve les vraies données à l’URL de production. [Cloudflare, déploiement Pages depuis Git](https://developers.cloudflare.com/pages/get-started/git-integration/) · [Cloudflare, environnement de build](https://developers.cloudflare.com/pages/configuration/build-image/)
 
@@ -84,6 +86,18 @@ Avant d’ouvrir l’inscription aux élèves, publie une notice claire sur le r
 6. Pour mettre à jour le site, lance les tests et le build, applique au besoin les nouvelles migrations, puis pousse les changements sur `main`. Cloudflare reconstruit le site. Vérifie de nouveau inscription, synchronisation et état hors connexion. Fais une sauvegarde avant toute migration de données.
 
 Un aperçu de développement personnel peut servir à évaluer l’interface. Il ne constitue pas un hébergement de production pour plusieurs élèves.
+
+## Mettre à jour un site Bac Studio déjà publié
+
+Conserve le dépôt GitHub, le projet Cloudflare Pages, son adresse de production et le projet Supabase actuels. Pour la mise à jour des citations groupées, de la lecture mobile et du thème sombre, le frontend utilise les mêmes fiches et les mêmes identifiants. Aucune migration SQL ne doit être rejouée. Remplace les fichiers du projet local par ceux de la nouvelle archive en gardant le dossier `.git`, puis envoie la mise à jour sur la branche `main`.
+
+```sh
+git add .
+git commit -m "Mettre à jour Bac Studio"
+git push
+```
+
+Cloudflare Pages reconstruit le site. Vérifie le nouvel état du déploiement, puis reconnecte-toi au site à la même adresse avec ton compte habituel.
 
 ## Licences des dépendances
 

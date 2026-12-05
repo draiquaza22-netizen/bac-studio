@@ -128,7 +128,7 @@ export function ReadingEditor({ body, fields, records, objectId, onBody, onField
   const analysis = readAnalysis(fields)
   const grammar = readGrammar(fields)
   const firstLine = firstLineNumber(fields)
-  const lastLine = firstLine + body.split('\n').length - 1
+  const lastLine = lineAtOffset(body, body.length, firstLine)
   const quotes = records.filter((record) => record.kind === 'quote' && !record.deletedAt)
   const grammarRecords = records.filter((record) => record.kind === 'grammar' && !record.deletedAt)
   const [relocating, setRelocating] = useState('')

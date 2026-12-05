@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { lineAtOffset, makeAnchor, resolveAnchor, verifyQuote } from './annotations'
+import { lineAtOffset, makeAnchor, resolveAnchor, sourceLines, verifyQuote } from './annotations'
 
 describe('annotations des lectures linéaires', () => {
+  it('conserve les numéros et les positions des passages avec plusieurs types de saut de ligne', () => {
+    const source = 'Début\r\n\r\nExtrait\rSuite\n'
+    expect(sourceLines(source)).toEqual([
+      { text: 'Début', offset: 0 },
+      { text: '', offset: 7 },
+      { text: 'Extrait', offset: 9 },
+      { text: 'Suite', offset: 17 },
+      { text: '', offset: 23 },
+    ])
+    expect(lineAtOffset(source, source.indexOf('Extrait'), 98)).toBe(100)
+    expect(lineAtOffset(source, source.indexOf('Suite'), 98)).toBe(101)
+  })
+
   it('retrouve le passage après une insertion avant sa position initiale', () => {
     const source = 'Première ligne.\nPassage choisi, à annoter.\nDernière ligne.'
     const start = source.indexOf('Passage choisi')

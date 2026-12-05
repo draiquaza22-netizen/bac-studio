@@ -77,10 +77,14 @@ export interface StudioRecord extends RecordInput {
   updatedAt: string
   deletedAt?: string
 }
+export interface SaveOptions {
+  mergeFields?: boolean
+}
 export interface StudioData {
   owner: string
   records: StudioRecord[]
-  save: (input: RecordInput) => Promise<StudioRecord>
+  save: (input: RecordInput, options?: SaveOptions) => Promise<StudioRecord>
+  saveMany: (inputs: RecordInput[]) => Promise<StudioRecord[]>
   remove: (id: string) => Promise<void>
   restore: (id: string) => Promise<void>
   putFile: (id: string, file: Blob, name: string) => Promise<void>

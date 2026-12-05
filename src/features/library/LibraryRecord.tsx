@@ -33,6 +33,8 @@ import {
   type LibraryKind,
 } from './libraryTypes'
 import { QuoteEditor, quoteFields, quoteStatus } from './QuoteEditor'
+import { DraftQuoteEntries, QuoteSheetEntries } from './QuoteSheetEntries'
+import { quoteEntries, quoteEntryInput, quoteParentId, type QuoteDraft } from './quoteSheet'
 import { ReadingEditor } from './ReadingEditor'
 import { ReadingReader } from './ReadingReader'
 import { stringField } from './readingModel'
@@ -132,12 +134,14 @@ function RelationList({
   links,
   onAdd,
   onRemove,
+  lockedLink,
 }: {
   records: StudioRecord[]
   recordId?: string
   links: string[]
   onAdd?: (id: string) => void
   onRemove?: (id: string) => void
+  lockedLink?: string
 }) {
   const [picked, setPicked] = useState('')
   const valid = records.filter(
@@ -201,7 +205,7 @@ function RelationList({
                 </span>
                 <ArrowUpRight size={14} />
               </Link>
-              {onRemove && (
+              {onRemove && record.id !== lockedLink && (
                 <button
                   className="lib-icon"
                   type="button"
@@ -249,6 +253,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
   const studio = useStudio()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(() => draftFrom(record, defaultObject))
+  const [draftEntries, setDraftEntries] = useState<QuoteDraft[]>([])
   const baseline = useRef(draft)
   const previousRecord = useRef(record)
   const pending = useRef<Promise<StudioRecord> | null>(null)
@@ -260,6 +265,15 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
   const [working, setWorking] = useState(false)
   const saved = Boolean(record)
   const recordId = record?.id
+  const parentId = record ? quoteParentId(record) : ''
+  const parent = parentId
+    ? studio.records.find((item) => item.id === parentId && !item.deletedAt)
+    : undefined
+  const isQuoteSheet = kind === 'quote' && !parentId
+  const works = isQuoteSheet
+    ? studio.records.filter((item) => item.kind === 'work' && !item.deletedAt)
+    : []
+  const workId = works.find((item) => draft.links.includes(item.id))?.id ?? ''
   const Icon = libraryTypes[kind].icon
   const detail = libraryTypes[kind]
   const current = editing ? draft : draftFrom(record, defaultObject)
@@ -276,7 +290,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
   const { allowed, custom } = descriptors(kind, current.fields, template, !editing)
   const category = OBJECTS.find((item) => item.id === current.objectId)
 
-  const save = studio.save
+  const { save, saveMany } = studio
   useEffect(() => {
     previousRecord.current = record
   }, [record])
@@ -335,9 +349,22 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
           }
         : candidate.fields
       const input: RecordInput = { ...candidate, fields, id: recordId, kind }
+      let operation: Promise<StudioRecord>
+      if (!recordId && kind === 'quote' && draftEntries.length > 0) {
+        if (draftEntries.some((entry) => !entry.body.trim())) {
+          setError('Saisis le texte de chaque citation ajoutée, ou retire les entrées vides.')
+          return undefined
+        }
+        const id = crypto.randomUUID()
+        const entries = draftEntries.map((entry, index) =>
+          quoteEntryInput(entry, { id, objectId: input.objectId }, index + 1),
+        )
+        operation = saveMany([{ ...input, id }, ...entries]).then(([sheet]) => sheet)
+      } else {
+        operation = save(input)
+      }
       setStatus('Enregistrement…')
       setError('')
-      const operation = save(input)
       pending.current = operation
       try {
         const result = await operation
@@ -357,7 +384,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
         if (pending.current === operation) pending.current = null
       }
     },
-    [kind, recordId, save, template],
+    [draftEntries, kind, recordId, save, saveMany, template],
   )
 
   useEffect(() => {
@@ -370,7 +397,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
   }, [conflict, draft, editing, persist, saved])
 
   useEffect(() => {
-    if (!editing || equalJson(draft, baseline.current)) return
+    if (!editing || (equalJson(draft, baseline.current) && !draftEntries.length)) return
     const prompt = (event: BeforeUnloadEvent) => {
       event.preventDefault()
     }
@@ -383,7 +410,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
       window.removeEventListener('beforeunload', prompt)
       document.removeEventListener('visibilitychange', saveHidden)
     }
-  }, [conflict, draft, editing, persist, saved])
+  }, [conflict, draft, draftEntries.length, editing, persist, saved])
 
   function updateFields(values: Record<string, unknown>) {
     setDraft((current) => ({ ...current, fields: { ...current.fields, ...values } }))
@@ -395,12 +422,24 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
       fields: kind === 'document' ? { ...current.fields, documentText: body } : current.fields,
     }))
   }
+  function setQuoteWork(id: string) {
+    const work = works.find((item) => item.id === id)
+    setDraft((current) => ({
+      ...current,
+      objectId: current.objectId ?? work?.objectId,
+      links: [
+        ...current.links.filter((link) => !works.some((item) => item.id === link)),
+        ...(work ? [work.id] : []),
+      ],
+    }))
+  }
   function addLink(id: string) {
     setDraft((current) =>
       current.links.includes(id) ? current : { ...current, links: [...current.links, id] },
     )
   }
   function removeLink(id: string) {
+    if (id === parentId) return
     setDraft((current) => {
       const fields = { ...current.fields }
       if (fields.verificationSource === id) {
@@ -438,12 +477,27 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
     try {
       const fields = { ...record.fields }
       delete fields.sourceFilename
-      const copy = await save({
+      const input: RecordInput = {
         ...draftFrom(record),
+        id: crypto.randomUUID(),
         kind,
         title: record.title.slice(0, 225) + ' · copie',
         fields,
-      })
+      }
+      const entries = isQuoteSheet ? quoteEntries(studio.records, record.id) : []
+      const copy = entries.length
+        ? (
+            await saveMany([
+              input,
+              ...entries.map((entry) => ({
+                ...draftFrom(entry),
+                kind: 'quote' as const,
+                fields: { ...entry.fields, quoteSheetId: input.id },
+                links: entry.links.map((id) => (id === record.id ? input.id! : id)),
+              })),
+            ])
+          )[0]
+        : await save(input)
       navigate('/bibliotheque/' + copy.id)
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : 'La duplication a échoué.')
@@ -491,7 +545,10 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
   async function leaveEditor() {
     if (!record) {
       if (
-        (!draft.title.trim() && !draft.body.trim() && Object.keys(draft.fields).length === 0) ||
+        (!draft.title.trim() &&
+          !draft.body.trim() &&
+          Object.keys(draft.fields).length === 0 &&
+          !draftEntries.length) ||
         window.confirm('Quitter la création de cette fiche ?')
       )
         navigate('/bibliotheque')
@@ -509,6 +566,10 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
           <button className="lib-plain" type="button" onClick={() => void leaveEditor()}>
             <ArrowLeft size={17} /> {saved ? 'Retour à la fiche' : 'Bibliothèque'}
           </button>
+        ) : parent ? (
+          <Link className="lib-plain" to={'/bibliotheque/' + parent.id}>
+            <ArrowLeft size={17} /> Retour à la fiche de citations
+          </Link>
         ) : (
           <Link className="lib-plain" to={'/bibliotheque' + (category ? '?objet=' + category.id : '')}>
             <ArrowLeft size={17} /> Bibliothèque
@@ -630,6 +691,19 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
                   ))}
                 </select>
               </label>
+              {isQuoteSheet && works.length > 0 && (
+                <label className="lib-field lib-field-wide">
+                  <span>Œuvre de la fiche</span>
+                  <select value={workId} onChange={(event) => setQuoteWork(event.target.value)}>
+                    <option value="">Aucune œuvre associée</option>
+                    {works.map((work) => (
+                      <option key={work.id} value={work.id}>
+                        {work.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {kind !== 'template' && templates.length > 0 && (
                 <label className="lib-field lib-field-wide">
                   <span>Modèle de fiche</span>
@@ -667,7 +741,11 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
               onBody={updateBody}
               onFields={updateFields}
               onLink={addLink}
-            />
+            >
+              {!saved && isQuoteSheet && (
+                <DraftQuoteEntries entries={draftEntries} onChange={setDraftEntries} />
+              )}
+            </QuoteEditor>
           ) : kind === 'template' ? (
             <TemplateEditor fields={draft.fields} onFields={updateFields} />
           ) : (
@@ -727,6 +805,7 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
               links={draft.links}
               onAdd={addLink}
               onRemove={removeLink}
+              lockedLink={parentId}
             />
           )}
           <div className="lib-edit-footer">
@@ -829,8 +908,17 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
                 </div>
               </section>
             )}
+            {isQuoteSheet && <QuoteSheetEntries parent={record} />}
             {kind !== 'template' && (
-              <RelationList records={studio.records} recordId={record.id} links={record.links} />
+              <RelationList
+                records={
+                  isQuoteSheet
+                    ? studio.records.filter((item) => quoteParentId(item) !== record.id)
+                    : studio.records
+                }
+                recordId={record.id}
+                links={record.links}
+              />
             )}
             {Boolean(record.fields.provenance || record.fields.sourceFilename) && (
               <section className="lib-editor-section">
@@ -880,7 +968,9 @@ export function LibraryRecord({ record, kind, defaultObject, mode }: Props) {
         <div className="lib-notice" role="alert">
           <p>
             {confirm === 'record'
-              ? 'Placer cette fiche dans la corbeille ? Tu pourras la restaurer depuis les paramètres.'
+              ? isQuoteSheet && record && quoteEntries(studio.records, record.id).length > 0
+                ? 'Placer cette fiche dans la corbeille ? Les autres citations resteront visibles individuellement dans la bibliothèque.'
+                : 'Placer cette fiche dans la corbeille ? Tu pourras la restaurer depuis les paramètres.'
               : 'Supprimer le fichier original de cet appareil ? Le texte de la fiche sera conservé.'}
           </p>
           <div className="lib-tool-row">

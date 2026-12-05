@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Activity,
@@ -30,6 +30,7 @@ import { useSettings, useStudio } from './StudioContext'
 import { Onboarding } from './Onboarding'
 import { RouteBoundary } from './RouteBoundary'
 import { startSync, type SyncStatus } from '../data/sync'
+import { applyTheme } from './theme'
 
 export interface Account {
   id: string
@@ -167,10 +168,19 @@ export function Layout({ account }: { account: Account | null }) {
         .slice(0, 30)
     : []
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = preferences.theme
+  useLayoutEffect(() => {
+    const updateTheme = () => applyTheme(preferences.theme)
+    updateTheme()
+    if (preferences.theme !== 'auto') return
+
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+    systemTheme.addEventListener('change', updateTheme)
+    return () => systemTheme.removeEventListener('change', updateTheme)
+  }, [preferences.theme])
+
+  useLayoutEffect(() => {
     document.documentElement.dataset.text = preferences.largeText ? 'large' : 'usual'
-  }, [preferences.theme, preferences.largeText])
+  }, [preferences.largeText])
 
   useEffect(() => {
     if (accountId) return startSync(accountId, setStatus)

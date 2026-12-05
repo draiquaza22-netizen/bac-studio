@@ -46,7 +46,7 @@ export const libraryTypes = {
   quote: {
     icon: MessageSquareQuote,
     plural: 'Citations',
-    hint: 'Texte exact, contexte et vérification de la source.',
+    hint: 'Rassemble plusieurs citations et rattache la fiche à une œuvre.',
   },
   author: {
     icon: UserRound,

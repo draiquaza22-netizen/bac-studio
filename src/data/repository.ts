@@ -1,5 +1,12 @@
 import Dexie, { type Table } from 'dexie'
-import { KINDS, OBJECTS, type RecordInput, type StudioData, type StudioRecord } from '../model'
+import {
+  KINDS,
+  OBJECTS,
+  type RecordInput,
+  type SaveOptions,
+  type StudioData,
+  type StudioRecord,
+} from '../model'
 import { equalJson } from './merge'
 
 export const LOCAL_OWNER = 'local'
@@ -175,6 +182,40 @@ export interface StudioRepository extends Omit<StudioData, 'records'> {
 export function repository(owner: string): StudioRepository {
   if (owner !== LOCAL_OWNER) validateId(owner)
 
+  async function saveMany(inputs: RecordInput[], options?: SaveOptions): Promise<StudioRecord[]> {
+    if (!inputs.length) return []
+    const recordsWithIds = inputs.map((input) => {
+      validateInput(input)
+      const id = input.id ?? crypto.randomUUID()
+      validateId(id)
+      return { input, id }
+    })
+    const batchIds = new Set(recordsWithIds.map(({ id }) => id))
+    if (batchIds.size !== recordsWithIds.length) {
+      throw new Error('Une même fiche figure plusieurs fois dans cet enregistrement.')
+    }
+
+    const records = await db.transaction('rw', db.rows, async () => {
+      const previous = await db.rows.bulkGet(recordsWithIds.map(({ id }) => [owner, id]))
+      const next = recordsWithIds.map(({ input, id }, index) => {
+        const row = previous[index]
+        const nextInput = options?.mergeFields
+          ? { ...input, fields: { ...row?.record.fields, ...input.fields } }
+          : input
+        return normalizedInput(nextInput, id, row)
+      })
+      const externalIds = new Set(next.flatMap(({ links }) => links.filter((id) => !batchIds.has(id))))
+      const targets = await db.rows.bulkGet(Array.from(externalIds, (id) => [owner, id]))
+      if (targets.some((target) => !target))
+        throw new Error('Un lien désigne une fiche absente de cet espace.')
+
+      await db.rows.bulkPut(next.map((record, index) => updateRow(owner, record, previous[index])))
+      return next
+    })
+    notifyChange(owner)
+    return records
+  }
+
   async function setDeleted(id: string, deleted: boolean) {
     await db.transaction('rw', db.rows, async () => {
       const row = await db.rows.get([owner, id])
@@ -202,22 +243,8 @@ export function repository(owner: string): StudioRepository {
         if (!scope.size) listeners.delete(owner)
       }
     },
-    async save(input) {
-      validateInput(input)
-      const id = input.id ?? crypto.randomUUID()
-      validateId(id)
-      const record = await db.transaction('rw', db.rows, async () => {
-        const previous = await db.rows.get([owner, id])
-        const next = normalizedInput(input, id, previous)
-        const targets = await db.rows.bulkGet(next.links.map((linked) => [owner, linked]))
-        if (targets.some((target) => !target))
-          throw new Error('Un lien désigne une fiche absente de cet espace.')
-        await db.rows.put(updateRow(owner, next, previous))
-        return next
-      })
-      notifyChange(owner)
-      return record
-    },
+    save: async (input, options) => (await saveMany([input], options))[0],
+    saveMany,
     remove: (id) => setDeleted(id, true),
     restore: (id) => setDeleted(id, false),
     async putFile(id, blob, name) {

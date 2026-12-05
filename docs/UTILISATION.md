@@ -1,5 +1,11 @@
 # Premiers pas avec Bac Studio
 
+## Ajouter plusieurs citations sur la même fiche
+
+Dans **Bibliothèque → Citations → Nouvelle fiche de citations**, indique le titre et sélectionne l’**Œuvre de la fiche** si elle est déjà dans la bibliothèque. Saisis la première citation et utilise **Ajouter une citation** autant de fois que besoin. Le bouton **Créer la fiche** ajoute toutes les entrées saisies.
+
+Une fiche enregistrée se complète avec **Ajouter une citation**. Le bouton **Enregistrer et en ajouter une autre** permet de poursuivre sans quitter la fiche. Chaque citation peut ensuite être retrouvée depuis la recherche et ouverte pour modifier ses détails. Une ancienne fiche individuelle peut être complétée de la même façon.
+
 ## Créer ma bibliothèque
 
 Dans **Bibliothèque**, choisis l’un des quatre objets d’étude puis ajoute une œuvre. Crée une fiche auteur si tu souhaites y rattacher plusieurs œuvres. Pour retrouver un titre, un nom ou un passage enregistré, ouvre la recherche globale avec **Ctrl K**, ou **⌘ K** sur Mac.

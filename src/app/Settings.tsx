@@ -17,9 +17,10 @@ import { repository } from '../data/repository'
 import { deleteAccount, supabase } from '../data/supabase'
 import { listConflicts, resolveConflict } from '../data/sync'
 import { SETTINGS_ID } from '../model'
-import { settingsRecord, type Preferences } from './preferences'
+import type { Preferences } from './preferences'
 import { type Account, Dialog } from './Layout'
 import { useSettings, useStudio } from './StudioContext'
+import { applyTheme } from './theme'
 
 const days = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
 const weightLabels = {
@@ -53,6 +54,8 @@ export function SettingsPage({ account }: { account: Account | null }) {
   const [notice, setNotice] = useState('')
   const [issue, setIssue] = useState('')
   const [pending, setPending] = useState(false)
+  const [pendingTheme, setPendingTheme] = useState<Preferences['theme'] | null>(null)
+  const [themeIssue, setThemeIssue] = useState('')
   const [showDelete, setShowDelete] = useState(false)
   const [password, setPassword] = useState('')
   const [conflicts, setConflicts] = useState<Awaited<ReturnType<typeof listConflicts>>>([])
@@ -82,8 +85,31 @@ export function SettingsPage({ account }: { account: Account | null }) {
     setIssue('')
   }
 
+  function saveSettings(fields: Partial<Preferences>) {
+    return save(
+      { id: SETTINGS_ID, kind: 'settings', title: 'Paramètres', fields },
+      { mergeFields: true },
+    )
+  }
+
+  async function changeTheme(theme: Preferences['theme']) {
+    if (theme === preferences.theme || pendingTheme || pending) return
+    setPendingTheme(theme)
+    setThemeIssue('')
+    applyTheme(theme)
+    try {
+      await saveSettings({ theme })
+    } catch {
+      applyTheme(preferences.theme)
+      setThemeIssue('Le thème n’a pas pu être enregistré. Réessayez.')
+    } finally {
+      setPendingTheme(null)
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (pending || pendingTheme) return
     if (values.firstOralMinutes >= values.oralMinutes) {
       setIssue('La première partie doit durer moins longtemps que l’oral complet.')
       return
@@ -94,12 +120,7 @@ export function SettingsPage({ account }: { account: Account | null }) {
     }
     setPending(true)
     try {
-      await save({
-        id: SETTINGS_ID,
-        kind: 'settings',
-        title: 'Paramètres',
-        fields: { ...settingsRecord(records)?.fields, ...values },
-      })
+      await saveSettings(draft)
       setDraft({})
       setNotice('Préférences enregistrées.')
       setIssue('')
@@ -182,14 +203,20 @@ export function SettingsPage({ account }: { account: Account | null }) {
                   type="button"
                   className="theme-option"
                   key={id}
-                  aria-pressed={values.theme === id}
-                  onClick={() => update('theme', id)}
+                  aria-pressed={(pendingTheme ?? preferences.theme) === id}
+                  disabled={pending || pendingTheme !== null}
+                  onClick={() => void changeTheme(id)}
                 >
                   <Icon size={20} />
                   {title}
                 </button>
               ))}
             </div>
+            {themeIssue && (
+              <p className="notice error" role="alert">
+                {themeIssue}
+              </p>
+            )}
             <label className="inline-label">
               <input
                 type="checkbox"
@@ -328,7 +355,7 @@ export function SettingsPage({ account }: { account: Account | null }) {
               {issue}
             </p>
           )}
-          <button className="button" disabled={pending}>
+          <button className="button" disabled={pending || pendingTheme !== null}>
             Enregistrer les préférences
           </button>
         </form>

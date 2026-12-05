@@ -294,7 +294,7 @@ export function Dashboard() {
               <span className="tile-icon warm">
                 <Plus size={18} />
               </span>
-              <span>Ajouter une citation</span>
+              <span>Créer une fiche de citations</span>
               <ChevronRight size={16} />
             </Link>
             <Link to="/bibliotheque?type=reading">

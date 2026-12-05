@@ -1,6 +1,6 @@
-import { Fragment, useMemo, useRef } from 'react'
+import { Fragment, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Highlighter } from 'lucide-react'
-import { makeAnchor, resolveAnchor, type PassageAnchor } from './annotations'
+import { makeAnchor, resolveAnchor, sourceLines, type PassageAnchor } from './annotations'
 import type { AnalysisEntry, ReadingMovement } from './readingModel'
 
 interface Props {
@@ -9,7 +9,8 @@ interface Props {
   movements: ReadingMovement[]
   entries: AnalysisEntry[]
   selected?: string
-  onEntry?: (id: string) => void
+  onEntry?: (id: string, line: number, trigger: HTMLAnchorElement) => void
+  passage?: { line: number; content: ReactNode }
   onAnnotation?: (anchor: PassageAnchor) => void
   selectionLabel?: string
   theatre?: boolean
@@ -35,13 +36,14 @@ function getBoundaryOffset(node: Node, offset: number, panel: HTMLElement): numb
   return Number(segment.dataset.readingOffset) + range.toString().length
 }
 
-function styledText(text: string, absoluteStart: number, line: string, theatre: boolean) {
+function styledText(text: string, startInLine: number, line: string, theatre: boolean) {
   if (!theatre) return text
   const label = /^[\p{Lu}\d’' .-]{2,45}(?:[.:]|[ ]—)/u.exec(line)?.[0]
-  return absoluteStart === 0 && label && text.startsWith(label) ? (
+  const labelLength = Math.max(0, (label?.length ?? 0) - startInLine)
+  return labelLength ? (
     <>
-      <b>{label}</b>
-      {text.slice(label.length)}
+      <b>{text.slice(0, labelLength)}</b>
+      {text.slice(labelLength)}
     </>
   ) : /^\s*[([]/.test(line) ? (
     <i>{text}</i>
@@ -57,19 +59,14 @@ export function OriginalText({
   entries,
   selected,
   onEntry,
+  passage,
   onAnnotation,
   selectionLabel,
   theatre = false,
 }: Props) {
   const textRef = useRef<HTMLDivElement>(null)
-  const lines = useMemo(() => {
-    let offset = 0
-    return source.split('\n').map((text) => {
-      const line = { text, offset }
-      offset += text.length + 1
-      return line
-    })
-  }, [source])
+  const lines = useMemo(() => sourceLines(source), [source])
+  const lineDigits = String(firstLine + lines.length - 1).length
   const annotations = useMemo(
     () =>
       entries.flatMap((entry) => {
@@ -113,7 +110,12 @@ export function OriginalText({
       {!source && (
         <p className="lib-muted">Ajoute le texte de l’extrait pour afficher les lignes numérotées.</p>
       )}
-      <div ref={textRef} className="reading-lines" lang="fr">
+      <div
+        ref={textRef}
+        className="reading-lines"
+        lang="fr"
+        style={{ '--reading-line-digits': lineDigits } as CSSProperties}
+      >
         {source &&
           lines.map(({ text, offset }, index) => {
             const number = index + firstLine
@@ -157,9 +159,22 @@ export function OriginalText({
                       const active = selected === current.entry.id ? ' is-selected' : ''
                       return onEntry ? (
                         <mark key={start} className={'reading-highlight' + active}>
-                          <button type="button" onClick={() => onEntry(current.entry.id)}>
+                          <a
+                            href={'#analysis-' + encodeURIComponent(current.entry.id)}
+                            role="button"
+                            onClick={(event) => {
+                              event.preventDefault()
+                              onEntry(current.entry.id, number, event.currentTarget)
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === ' ') {
+                                event.preventDefault()
+                                event.currentTarget.click()
+                              }
+                            }}
+                          >
                             {rendered}
-                          </button>
+                          </a>
                         </mark>
                       ) : (
                         <mark className={'reading-highlight' + active} key={start}>
@@ -169,6 +184,7 @@ export function OriginalText({
                     })}
                   </span>
                 </div>
+                {passage?.line === number && passage.content}
               </Fragment>
             )
           })}

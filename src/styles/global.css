@@ -25,7 +25,9 @@
   --accent: #245c48;
   --accent-hover: #194733;
   --accent-soft: #e8f1e9;
+  --on-accent: #fff;
   --danger: #ac3d39;
+  --on-danger: #fff;
   --shadow: 0 1px 2px #151e1410;
   --radius: 16px;
   --fast: 160ms;
@@ -49,7 +51,9 @@
   --accent: #a7d8b8;
   --accent-hover: #c1e6cd;
   --accent-soft: #294438;
+  --on-accent: #17271d;
   --danger: #fea8a2;
+  --on-danger: #291a17;
   --shadow: 0 1px 2px #090e0a40;
 }
 @media (prefers-color-scheme: dark) {
@@ -65,7 +69,9 @@
     --accent: #a7d8b8;
     --accent-hover: #c1e6cd;
     --accent-soft: #294438;
+    --on-accent: #17271d;
     --danger: #fea8a2;
+    --on-danger: #291a17;
     --shadow: 0 1px 2px #090e0a40;
   }
 }
@@ -217,7 +223,7 @@ pre {
 .button {
   border-radius: 9px;
   background: var(--accent);
-  color: light-dark(#fff, #17271d);
+  color: var(--on-accent);
   padding: 10px 14px;
   min-height: 40px;
 }
@@ -249,7 +255,7 @@ pre {
 }
 .button.danger {
   background: var(--danger);
-  color: light-dark(#fff, #291a17);
+  color: var(--on-danger);
 }
 .icon-button {
   color: var(--muted);

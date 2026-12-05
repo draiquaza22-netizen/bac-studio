@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CircleCheck, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fieldText, normalized, type StudioRecord } from '../../model'
@@ -39,12 +39,13 @@ interface Props {
   fields: Record<string, unknown>
   records: StudioRecord[]
   id?: string
+  children?: ReactNode
   onBody: (body: string) => void
   onFields: (values: Record<string, unknown>) => void
   onLink: (id: string) => void
 }
 
-export function QuoteEditor({ body, fields, records, id, onBody, onFields, onLink }: Props) {
+export function QuoteEditor({ body, fields, records, id, children, onBody, onFields, onLink }: Props) {
   const sourceRecords = records.filter(
     (record) =>
       (record.kind === 'document' || record.kind === 'reading') &&
@@ -113,6 +114,7 @@ export function QuoteEditor({ body, fields, records, id, onBody, onFields, onLin
           </div>
         )}
       </section>
+      {children}
       <section className="lib-editor-section">
         <h2>Contexte et repères</h2>
         <div className="lib-form-grid">

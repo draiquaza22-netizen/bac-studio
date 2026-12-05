@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react'
 import { Eye, EyeOff, Printer, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { normalized, type StudioRecord } from '../../model'
@@ -52,18 +52,18 @@ function AnalysisView({
   onSelect,
   line,
   selected,
-  drawer = false,
+  inline = false,
 }: {
   entry: AnalysisEntry
   onSelect?: () => void
   line?: string | number
   selected?: boolean
-  drawer?: boolean
+  inline?: boolean
 }) {
   return (
     <article
       className={'reading-analysis-entry' + (selected ? ' is-selected' : '')}
-      id={drawer ? undefined : 'analysis-' + entry.id}
+      id={inline ? undefined : 'analysis-' + entry.id}
     >
       <div className="reading-analysis-meta">
         {line && <span>Ligne {line}</span>}
@@ -103,7 +103,8 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
   )
   const [tab, setTab] = useState<ReadingTab>('text')
   const [selected, setSelected] = useState<string>()
-  const [drawer, setDrawer] = useState<string>()
+  const [passage, setPassage] = useState<{ id: string; line: number }>()
+  const passageTrigger = useRef<HTMLAnchorElement>(null)
   const [showAnnotations, setShowAnnotations] = useState(true)
   const [filter, setFilter] = useState('')
   const [query, setQuery] = useState('')
@@ -121,7 +122,7 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
           normalized(query.trim()),
         )),
   )
-  const selectedEntry = analysis.find((item) => item.id === drawer)
+  const selectedEntry = analysis.find((item) => item.id === passage?.id)
   const summary = mode === 'complete' ? '' : stringField(fields, mode)
   const stale =
     Boolean(summary) && stringField(fields, mode + 'Version') !== summaryVersion(record.body, fields)
@@ -201,16 +202,23 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
     ),
   }
 
-  function showAnalysis(id: string) {
+  function showAnalysis(id: string, line: number, trigger: HTMLAnchorElement) {
     setSelected(id)
-    setDrawer(id)
+    setPassage({ id, line })
+    passageTrigger.current = trigger
     if (!matches.some((item) => item.id === id)) {
       setQuery('')
       setFilter('')
     }
-    requestAnimationFrame(() =>
-      document.getElementById('analysis-' + id)?.scrollIntoView({ block: 'nearest' }),
-    )
+    requestAnimationFrame(() => {
+      const inlineAnalysis = document.getElementById('reading-passage')
+      if (inlineAnalysis?.getClientRects().length) {
+        inlineAnalysis.focus({ preventScroll: true })
+        inlineAnalysis.scrollIntoView({ block: 'nearest' })
+      } else {
+        document.getElementById('analysis-' + id)?.scrollIntoView({ block: 'nearest' })
+      }
+    })
   }
 
   function showLine(entry: AnalysisEntry) {
@@ -219,6 +227,7 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
       start === undefined ? Number.parseInt(entry.line, 10) : lineAtOffset(record.body, start, firstLine)
     if (!Number.isFinite(line)) return
     setSelected(entry.id)
+    setPassage(undefined)
     setTab('text')
     requestAnimationFrame(() =>
       document.querySelector('[data-reading-line="' + line + '"]')?.scrollIntoView({ block: 'nearest' }),
@@ -230,12 +239,51 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
     return start === undefined ? entry.line : lineAtOffset(record.body, start, firstLine)
   }
 
+  const inlinePassage =
+    tab === 'text' && showAnnotations && passage && selectedEntry
+      ? {
+          line: passage.line,
+          content: (
+            <section
+              className="reading-inline-analysis"
+              id="reading-passage"
+              aria-labelledby="reading-passage-title"
+              tabIndex={-1}
+            >
+              <div className="lib-section-heading">
+                <h2 id="reading-passage-title">Analyse du passage</h2>
+                <button
+                  className="lib-icon"
+                  type="button"
+                  aria-label="Fermer l’analyse"
+                  onClick={() => {
+                    setPassage(undefined)
+                    passageTrigger.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <AnalysisView inline entry={selectedEntry} line={entryLine(selectedEntry)} />
+            </section>
+          ),
+        }
+      : undefined
+
   return (
     <div className="reading-reader">
       <div className="reading-topbar">
         <div className="lib-segments" aria-label="Niveau de lecture">
           {MODES.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={id === mode} onClick={() => setMode(id)}>
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === mode}
+              onClick={() => {
+                setMode(id)
+                setPassage(undefined)
+              }}
+            >
               {label}
             </button>
           ))}
@@ -250,7 +298,15 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
         <>
           <div className="reading-mobile-tabs" aria-label="Sections de la lecture">
             {TABS.map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={id === tab} onClick={() => setTab(id)}>
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === tab}
+                onClick={() => {
+                  setTab(id)
+                  setPassage(undefined)
+                }}
+              >
                 {label}
               </button>
             ))}
@@ -268,7 +324,10 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
                   type="button"
                   title={showAnnotations ? 'Masquer les annotations' : 'Afficher les annotations'}
                   aria-label={showAnnotations ? 'Masquer les annotations' : 'Afficher les annotations'}
-                  onClick={() => setShowAnnotations((value) => !value)}
+                  onClick={() => {
+                    setShowAnnotations((value) => !value)
+                    setPassage(undefined)
+                  }}
                 >
                   {showAnnotations ? <Eye size={18} /> : <EyeOff size={18} />}
                 </button>
@@ -280,6 +339,7 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
                 entries={showAnnotations ? analysis : []}
                 selected={selected}
                 onEntry={showAnalysis}
+                passage={inlinePassage}
                 theatre={record.objectId === 'theatre'}
               />
             </div>
@@ -359,22 +419,6 @@ export function ReadingReader({ record, initialMode }: { record: StudioRecord; i
               )
             })}
           </div>
-          {selectedEntry && (
-            <section className="reading-mobile-drawer" aria-label="Analyse du passage">
-              <div className="lib-section-heading">
-                <h2>Analyse du passage</h2>
-                <button
-                  className="lib-icon"
-                  type="button"
-                  aria-label="Fermer l’analyse"
-                  onClick={() => setDrawer(undefined)}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <AnalysisView drawer entry={selectedEntry} line={entryLine(selectedEntry)} />
-            </section>
-          )}
         </>
       ) : (
         <div className="reading-summary">

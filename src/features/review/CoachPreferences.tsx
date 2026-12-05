@@ -17,7 +17,7 @@ const xpLabels: Record<keyof XpSettings, string> = {
 }
 
 export function CoachPreferences({ weights, xp }: { weights: CoachWeights; xp: XpSettings }) {
-  const { records, save } = useStudio()
+  const { save } = useStudio()
   const [values, setValues] = useState(weights)
   const [rewards, setRewards] = useState(xp)
   const [saving, setSaving] = useState(false)
@@ -29,16 +29,18 @@ export function CoachPreferences({ weights, xp }: { weights: CoachWeights; xp: X
       setStatus('Renseigne au moins un poids supérieur à zéro.')
       return
     }
-    const current = records.find((record) => record.id === SETTINGS_ID && !record.deletedAt)
     setSaving(true)
     setStatus('')
     try {
-      await save({
-        id: SETTINGS_ID,
-        kind: 'settings',
-        title: 'Paramètres',
-        fields: { ...current?.fields, reviewWeights: values, reviewXp: rewards },
-      })
+      await save(
+        {
+          id: SETTINGS_ID,
+          kind: 'settings',
+          title: 'Paramètres',
+          fields: { reviewWeights: values, reviewXp: rewards },
+        },
+        { mergeFields: true },
+      )
       setStatus('Réglages enregistrés.')
     } catch {
       setStatus('Les réglages n’ont pas pu être enregistrés.')

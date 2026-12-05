@@ -38,8 +38,21 @@ export function resolveAnchor(source: string, anchor: PassageAnchor): number | u
   return contextual.length === 1 ? contextual[0] : undefined
 }
 
+const lineBreak = /\r\n?|\n/gu
+
+export function sourceLines(source: string) {
+  let offset = 0
+  const lines = Array.from(source.matchAll(lineBreak), (separator) => {
+    const line = { text: source.slice(offset, separator.index), offset }
+    offset = separator.index + separator[0].length
+    return line
+  })
+  lines.push({ text: source.slice(offset), offset })
+  return lines
+}
+
 export function lineAtOffset(source: string, index: number, firstLine = 1): number {
-  return source.slice(0, index).split('\n').length - 1 + firstLine
+  return source.slice(0, index).split(lineBreak).length - 1 + firstLine
 }
 
 function normalizeWhitespace(value: string) {
